@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FADIL_NET // SECURE_GROUP_CHAT</title>
+    
+    <!-- Firebase SDK v8 -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        :root {
+            --neon-green: #00ff66;
+            --dark-bg: #050b05;
+            --terminal-gray: #111d11;
+            --text-dim: #63966e;
+            --admin-red: #ff3333;
+            --group-blue: #00e5ff;
+            --lock-amber: #ffb700;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--dark-bg);
+            color: var(--neon-green);
+            font-family: 'Courier New', Courier, monospace;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden;
+        }
+
+        body::before {
+            content: " "; display: block; position: fixed; top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 255, 0, 0.06));
+            z-index: 99; background-size: 100% 3px, 3px 100%; pointer-events: none;
+        }
+
+        .layout-wrapper {
+            display: grid; grid-template-columns: 1fr; width: 95%; max-width: 1100px; height: 90vh; gap: 20px;
+        }
+        @media (min-width: 850px) {
+            .layout-wrapper { grid-template-columns: 3fr 1fr; }
+        }
+
+        .terminal-container {
+            background-color: var(--terminal-gray);
+            border: 2px solid var(--neon-green);
+            border-radius: 8px; box-shadow: 0 0 25px rgba(0, 255, 102, 0.15);
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+
+        .terminal-header {
+            background-color: #080f08; padding: 12px 18px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 2px solid var(--neon-green); font-size: 0.9rem; letter-spacing: 2px; font-weight: bold;
+        }
+        .signature-fadil {
+            color: #fff; background: rgba(0, 255, 102, 0.2); padding: 2px 8px; border-radius: 4px;
+            box-shadow: 0 0 8px var(--neon-green);
+        }
+
+        .chat-area {
+            flex: 1; padding: 20px; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+
+        .message { line-height: 1.4; }
+        .msg-timestamp { color: var(--text-dim); font-size: 0.8rem; margin-right: 8px; }
+        .msg-user { color: var(--group-blue); font-weight: bold; }
+        .msg-text { word-break: break-all; }
+        
+        .msg-fadil { color: #fff; text-shadow: 0 0 8px var(--neon-green); font-weight: 900; }
+        .msg-sys { color: var(--admin-red); font-weight: bold; }
+
+        .input-area {
+            display: flex; background-color: #080f08;
+            border-top: 2px solid var(--neon-green); padding: 15px; gap: 10px; align-items: center;
+        }
+        .input-field {
+            background: transparent; border: none; color: var(--neon-green);
+            font-family: inherit; font-size: 1rem; width: 100%; outline: none;
+        }
+        .username-input { width: 120px; color: #ffb74d; border-right: 1px solid var(--text-dim); }
+
+        .send-btn {
+            background: transparent; border: 1px solid var(--neon-green); color: var(--neon-green);
+            font-family: inherit; font-size: 1rem; padding: 8px 16px; cursor: pointer; border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .admin-panel {
+            background-color: #120505; border: 2px solid var(--lock-amber);
+            border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 15px;
+            position: relative;
+        }
+        .lock-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(18, 5, 5, 0.95); display: flex; flex-direction: column;
+            justify-content: center; align-items: center; gap: 10px; border-radius: 6px; z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="layout-wrapper">
+        <div class="terminal-container">
+            <div class="terminal-header">
+                <div>⚡ GLOBAL_GROUP // SECURE_NODE_01</div>
+                <div class="signature-fadil">👑 BY FADIL</div>
+            </div>
+
+            <div class="chat-area" id="chatArea">
+                <div class="message">
+                    <span class="msg-timestamp">[00:00:00]</span>
+                    <span class="msg-sys">[SYSTEM]:</span>
+                    <span class="msg-text" style="color: var(--text-dim);">Aplikasi siap. Pastikan tab RULES di Firebase Console Anda sudah disetel ke TRUE agar pesan bisa lolos keluar.</span>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <span>$</span>
+                <input type="text" id="userInput" class="input-field username-input" placeholder="NICKNAME" maxlength="10" value="User_X">
+                <input type="text" id="messageInput" class="input-field" placeholder="Ketik pesan..." autocomplete="off">
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">KIRIM</button>
+            </div>
+        </div>
+
+        <div class="admin-panel" id="adminPanel">
+            <div class="lock-overlay" id="lockOverlay">
+                <div>🔒 ROOT LOCKED</div>
+                <button onclick="unlockControlPanel()">MASUKKAN KUNCI</button>
+            </div>
+            <div style="color:var(--admin-red)">🔒 KONTROL FADIL</div>
+            <button onclick="clearAllChat()">WIPE CHAT</button>
+        </div>
+    </div>
+
+    <script>
+        // Konfigurasi menggunakan database Anda
+        const firebaseConfig = {
+            databaseURL: "https://fadil-group-chat-default-rtdb.firebaseio.com/"
+        };
+
+        var chatRef;
+
+        try {
+            firebase.initializeApp(firebaseConfig);
+            chatRef = firebase.database().ref("fadil_group_nodes");
+            
+            // Dengarkan pesan masuk
+            chatRef.limitToLast(100).on('child_added', (snapshot) => {
+                const data = snapshot.val();
+                displayMessage(data.time, data.user, data.msg);
+            });
+        } catch (error) {
+            document.getElementById('chatArea').innerHTML += `<div style="color:red">[SYSTEM ERROR]: Gagal inisialisasi database.</div>`;
+        }
+
+        // Jalankan pengiriman pesan
+        function sendMessage() {
+            const msgInput = document.getElementById('messageInput');
+            const userInp = document.getElementById('userInput');
+            const text = msgInput.value.trim();
+            
+            if (text === '') return;
+
+            let nickname = userInp.value.trim() || "Anonymous";
+            let timeNow = new Date().toTimeString().split(' ')[0];
+
+            // Paksa kolom teks langsung kosong agar tidak "diam/nyangkut" di layar
+            msgInput.value = '';
+
+            if (!chatRef) {
+                alert("Koneksi Firebase rusak. Periksa jaringan Anda.");
+                return;
+            }
+
+            // Kirim data ke Firebase
+            chatRef.push({
+                time: timeNow,
+                user: nickname,
+                msg: text
+            }).catch((err) => {
+                // Jika ditolak oleh Firebase Firebase Rules, munculkan peringatan ini
+                const chatArea = document.getElementById('chatArea');
+                chatArea.innerHTML += `
+                    <div class="message" style="color: #ff3333;">
+                        <span>[ERROR]</span> Kode Rules Firebase Anda masih LOCK (Salah). Pesan '${text}' gagal disimpan ke server.
+                    </div>`;
+            });
+        }
+
+        function displayMessage(time, user, text) {
+            const chatArea = document.getElementById('chatArea');
+            let userStyle = "msg-user";
+            if (user.toLowerCase() === 'fadil') userStyle = "msg-fadil";
+            
+            chatArea.innerHTML += `
+                <div class="message">
+                    <span class="msg-timestamp">[${time}]</span>
+                    <span class="${userStyle}">${user}: </span>
+                    <span class="msg-text">${text}</span>
+                </div>`;
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function unlockControlPanel() {
+            if (prompt("Sandi:") === "mfadil140205") document.getElementById('lockOverlay').style.display = "none";
+        }
+
+        function clearAllChat() {
+            if (confirm("Hapus semua?") && chatRef) chatRef.remove();
+        }
+    </script>
+</body>
+</html>
